@@ -49,3 +49,4 @@ jobs:
         with:
           name: Prevision-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          fatal: couldn't find remote ref 65e6ad79c7fd99e64f641ecfa02bf00ab8b80c86d28eb4200a77a0254acf73bfThe process '/usr/bin/git' failed with exit code 128
