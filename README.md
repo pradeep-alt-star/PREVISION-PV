@@ -1,19 +1,51 @@
-# Prevision — GitHub Auto-Build APK
+
+name: Build Prevision Android APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref_name }}
+          ref: main
+          fetch-depth: 1
 
-This repository automatically builds an installable Android `.apk` using **GitHub Actions** (no Android Studio needed).
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
 
-## How to Build & Download Your APK
-1. Create a new repository on [GitHub](https://github.com/new) named `Prevision`.
-2. Upload **all files and folders** from this zip into that repository (including the hidden `.github/workflows/build-apk.yml` folder).
-3. Go to the **Actions** tab in your GitHub repository.
-4. Click **Build Prevision Android APK** (if it hasn't started automatically, click **Run workflow**).
-5. Wait ~2–4 minutes until the green checkmark appears.
-6. Click the completed run → scroll to **Artifacts** → download **`Prevision-APK`**.
-7. Unzip it on your Android phone, tap **`app-debug.apk`**, allow **Install unknown apps**, and install **Prevision**!
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
 
-## Optional: GitHub Pages (Instant Web App Link)
-In your repo, go to **Settings → Pages**, select branch `main` and folder `/www` (or copy `www/*` to root). Open the link in Chrome on Android and tap **⋮ → Install app**.
+      - name: Install dependencies
+        run: npm install
+
+      - name: Add and sync Android platform
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Build Debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload Prevision APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Prevision-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
