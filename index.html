@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Prevision</title>
+<meta name="description" content="Prevision personal timetable, health, notice board, and real-time diary app.">
+<meta name="theme-color" content="#060913">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-deep: #060913;
+    --bg-surface: #0b1224;
+    --bg-card: #101930;
+    --border-subtle: rgba(148, 163, 184, 0.2);
+    --accent-cyan: #22d3ee;
+    --accent-indigo: #6366f1;
+    --accent-gold: #f59e0b;
+    --accent-emerald: #10b981;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #03050b;
+    color: #f1f5f9;
+    overflow: hidden;
+  }
+
+  .font-display { font-family: 'Playfair Display', Georgia, serif; }
+
+  /* Strict Portrait Mobile Shell */
+  .app-shell {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    height: 100dvh;
+    margin: 0 auto;
+    background: linear-gradient(180deg, #0b1224 0%, #060913 100%);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 0 60px rgba(0, 0, 0, 0.85);
+  }
+
+  @media (min-width: 460px) {
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .app-shell {
+      height: min(100dvh - 16px, 860px);
+      border-radius: 28px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+  }
+
+  /* Solid full-screen layers (never transparent!) */
+  .solid-screen {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, #090f1f 0%, #050811 100%);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Centered PV Watermark */
+  .pv-watermark {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.05;
+  }
+  .pv-watermark svg { width: 230px; height: 230px; }
+
+  /* Comfortable Card Styling */
+  .pv-card {
+    background: rgba(16, 25, 48, 0.92);
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+  }
+
+  .glass-header {
+    background: #0a1020;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .glass-nav {
+    background: #0a1020;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  /* Smooth vertical scroll inside phone screen */
+  .scroll-area {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 88px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
+  }
+
+  .content-blur {
+    filter: blur(8px) brightness(0.5);
+    pointer-events: none;
+  }
+
+  /* Animations */
+  @keyframes pvGlow {
+    0%, 100% { transform: scale(1); filter: drop-shadow(0 0 14px rgba(34, 211, 238, 0.5)); }
+    50% { transform: scale(1.05); filter: drop-shadow(0 0 24px rgba(245, 158, 11, 0.55)); }
+  }
+  .pv-splash-logo { animation: pvGlow 2s ease-in-out infinite; }
+
+  @keyframes loadBar {
+    0% { width: 0%; }
+    100% { width: 100%; }
+  }
+  .pv-load-bar { animation: loadBar 1.35s ease-out forwards; }
+
+  /* Draggable Floating AI Robot */
+  .robot-fab {
+    position: absolute;
+    z-index: 45;
+    width: 52px;
+    height: 52px;
+    border-radius: 18px;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    background: linear-gradient(135deg, #22d3ee, #6366f1);
+    box-shadow: 0 8px 24px rgba(34, 211, 238, 0.4), 0 0 0 2px rgba(255, 255, 255, 0.22);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .robot-fab:active { cursor: grabbing; }
+
+  /* Comfortable Mobile Inputs */
+  .pv-input {
+    width: 100%;
+    background: #0d1528;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    border-radius: 12px;
+    padding: 11px 12px;
+    font-size: 14px;
+    color: #f8fafc;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .pv-input:focus {
+    border-color: #22d3ee;
+    box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.16);
+  }
+  .pv-input::placeholder { color: #64748b; }
+  select.pv-input option { background: #0f172a; color: #f8fafc; }
+
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateY(-14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .toast-anim { animation: toastIn 0.22s ease-out forwards; }
+
+  /* Reliable hidden utility with display override */
+  .is-hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="app-shell" id="appShell">
+  <!-- Toast Banner -->
+  <div id="toastContainer" class="absolute top-3 left-3 right-3 z-[95] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== 1. SPLASH SCREEN (SOLID) ==================== -->
+  <div id="splashScreen" class="solid-screen z-[90] items-center justify-center p-8 text-center">
+    <div class="pv-splash-logo mb-5">
+      <svg width="104" height="104" viewBox="0 0 140 140" fill="none">
+        <rect x="10" y="10" width="120" height="120" rx="30" fill="#0f172a" stroke="#22d3ee" stroke-width="3.5"/>
+        <path d="M35 98V42H62C75 42 82 49 82 60C82 71 75 78 62 78H48V98H35ZM48 67H60C66 67 69 64 69 60C69 55 66 53 60 53H48V67Z" fill="#22d3ee"/>
+        <path d="M74 42H88L98 81L108 42H121L104 98H92L74 42Z" fill="#f8fafc"/>
+        <circle cx="110" cy="31" r="4.5" fill="#f59e0b"/>
+      </svg>
+    </div>
+    <h1 class="font-display text-4xl font-bold text-white">Prevision</h1>
+    <p class="text-[11px] uppercase tracking-[0.28em] text-cyan-300 mt-2">PV • Personal Life Assistant</p>
+    <div class="w-40 h-1.5 bg-slate-800 rounded-full overflow-hidden mt-7">
+      <div class="h-full bg-gradient-to-r from-cyan-400 to-amber-400 pv-load-bar rounded-full"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. NOTIFICATION PERMISSION (SOLID) ==================== -->
+  <div id="permissionOverlay" class="is-hidden solid-screen z-[85] items-center justify-center p-6">
+    <div class="pv-card w-full p-6 text-center" style="border-color: rgba(34,211,238,0.35);">
+      <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-cyan-500/15 border border-cyan-400/35 flex items-center justify-center text-cyan-300">
+        <i data-lucide="bell-ring" class="w-8 h-8"></i>
+      </div>
+      <h2 class="font-display text-2xl font-bold text-white">Allow Notifications</h2>
+      <p class="mt-2.5 text-sm text-slate-300 leading-relaxed">
+        Get timely alerts for your timetable classes, sudden period changes, exams, notices, and daily 12:00 AM diary sync.
+      </p>
+      <div class="mt-6 flex flex-col gap-3">
+        <button type="button" id="btnAllowNotif" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-400 to-indigo-500 text-slate-950 font-bold text-sm">
+          Allow Notifications
+        </button>
+        <button type="button" id="btnDenyNotif" class="w-full py-3 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-sm font-semibold">
+          Not Now
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 3. ONBOARDING / EDIT PROFILE (SOLID, CLEAN SCROLL) ==================== -->
+  <div id="onboardingScreen" class="is-hidden solid-screen z-[80]">
+    <div class="px-4 py-3.5 border-b border-slate-800 flex items-center justify-between shrink-0 bg-[#0a1020]">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-indigo-600 flex items-center justify-center font-display font-bold text-slate-950 text-sm">PV</div>
+        <div>
+          <div class="text-sm font-bold text-white" id="onboardingTitle">Setup Your Profile</div>
+          <div class="text-[11px] text-cyan-300">Enter your own details (* mandatory)</div>
+        </div>
+      </div>
+      <button type="button" id="btnCloseOnboarding" class="is-hidden p-2 rounded-xl bg-slate-800 text-slate-200">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <form id="profileForm" class="flex-1 overflow-y-auto px-4 py-5 space-y-4">
+      <!-- Profile Photo -->
+      <div class="pv-card p-4 flex items-center gap-4">
+        <img id="previewAvatarImg" src="" alt="Avatar" class="is-hidden w-14 h-14 rounded-2xl object-cover border-2 border-cyan-400/60 shrink-0">
+        <div id="previewAvatarFallback" class="w-14 h-14 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center font-display font-bold text-cyan-300 text-lg shrink-0">PV</div>
+        <div class="flex-1">
+          <div class="text-sm font-semibold text-white">Profile Photo <span class="text-slate-400 font-normal text-xs">(Optional)</span></div>
+          <p class="text-xs text-slate-400 mt-0.5">Shown in the top-right header.</p>
+          <div class="flex gap-2 mt-2">
+            <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 text-xs font-semibold">
+              Upload Photo <input type="file" id="profilePicInput" accept="image/*" class="hidden">
+            </label>
+            <button type="button" id="btnClearPic" class="is-hidden px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-medium">Remove</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full Name & Age -->
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Full Name <span class="text-rose-400">*</span></label>
+          <input type="text" id="fName" class="pv-input" placeholder="Enter your full name" required>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Age</label>
+          <input type="number" id="fAge" min="5" max="100" class="pv-input" placeholder="Enter your age">
+        </div>
+      </div>
+
+      <!-- Profession Selector -->
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-2">Profession / Main Purpose <span class="text-rose-400">*</span></label>
+        <div class="grid grid-cols-2 gap-2.5" id="professionGrid">
+          <button type="button" data-prof="Student" class="prof-btn px-3 py-3 rounded-xl border text-xs font-semibold text-left">🎓 Student / College</button>
+          <button type="button" data-prof="Office Employee" class="prof-btn px-3 py-3 rounded-xl border text-xs font-semibold text-left">💼 Office Purpose</button>
+          <button type="button" data-prof="Daily Worker" class="prof-btn px-3 py-3 rounded-xl border text-xs font-semibold text-left">🛠️ Daily Worker</button>
+          <button type="button" data-prof="Shop Vendor" class="prof-btn px-3 py-3 rounded-xl border text-xs font-semibold text-left">🏪 Shop Vendor</button>
+          <button type="button" data-prof="Businessman" class="prof-btn col-span-2 px-3 py-3 rounded-xl border text-xs font-semibold text-left">📈 Businessman / Entrepreneur</button>
+        </div>
+      </div>
+
+      <!-- Student Details -->
+      <div id="studentFields" class="pv-card p-4 space-y-3.5" style="border-color: rgba(99,102,241,0.35);">
+        <div class="text-xs font-bold uppercase tracking-wider text-indigo-300">Academic Details</div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">College ID <span class="text-rose-400">*</span></label>
+          <input type="text" id="fCollegeId" class="pv-input" placeholder="e.g. R210456">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Academic Year <span class="text-rose-400">*</span></label>
+          <input type="text" id="fAcademicYear" class="pv-input" placeholder="e.g. 2026-27">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">What are you studying? <span class="text-rose-400">*</span></label>
+          <select id="fProgram" class="pv-input">
+            <option value="PUC-1">PUC-1</option>
+            <option value="PUC-2">PUC-2</option>
+            <option value="Engineering">Engineering (B.Tech)</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Branch <span class="text-rose-400">*</span></label>
+            <select id="fBranch" class="pv-input"></select>
+          </div>
+          <div id="semesterWrap">
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Semester <span class="text-rose-400">*</span></label>
+            <select id="fSemester" class="pv-input">
+              <option value="Sem-1">Sem-1</option>
+              <option value="Sem-2">Sem-2</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Non-Student Work Detail -->
+      <div id="workFields" class="is-hidden pv-card p-4" style="border-color: rgba(245,158,11,0.35);">
+        <label class="block text-xs font-semibold text-amber-200 mb-1.5">Work / Role / Business Detail <span class="text-rose-400">*</span></label>
+        <input type="text" id="fWorkDetail" class="pv-input" placeholder="e.g. Shop Name / Job Role">
+      </div>
+
+      <!-- College/Org Name & Gmail -->
+      <div>
+        <label id="lblOrgName" class="block text-xs font-semibold text-slate-300 mb-1.5">College Name <span class="text-rose-400">*</span></label>
+        <input type="text" id="fCollegeName" class="pv-input" placeholder="Enter college or organization name" required>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Profession Gmail <span class="text-rose-400">*</span></label>
+        <input type="email" id="fGmail" class="pv-input" placeholder="name@example.com" required>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Contact Number <span class="text-slate-400 font-normal">(Optional)</span></label>
+        <input type="tel" id="fPhone" class="pv-input" placeholder="Enter phone number">
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Morning Work / Routine <span class="text-slate-400 font-normal">(Optional)</span></label>
+        <input type="text" id="fMorningWork" class="pv-input" placeholder="e.g. Walking / Reading">
+      </div>
+
+      <!-- Optional Server Sync URL -->
+      <div class="pv-card p-4">
+        <label class="block text-xs font-semibold text-cyan-300 mb-1.5">Server Sync URL <span class="text-slate-400 font-normal">(Optional)</span></label>
+        <input type="url" id="fServerUrl" class="pv-input text-xs" placeholder="https://your-server.com/api/sync">
+        <p class="text-[11px] text-slate-400 mt-1.5 leading-relaxed">Leave blank to store on this phone only. Paste your deployed server URL to sync user records.</p>
+      </div>
+
+      <div id="formError" class="is-hidden p-3 rounded-xl bg-rose-500/20 border border-rose-400/50 text-rose-200 text-xs font-medium"></div>
+
+      <button type="submit" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-400 via-indigo-400 to-amber-400 text-slate-950 font-extrabold text-sm shadow-lg">
+        Save &amp; Launch Prevision
+      </button>
+      <div class="h-6"></div>
+    </form>
+  </div>
+
+  <!-- ==================== 4. MAIN PORTRAIT APP ==================== -->
+  <div id="mainApp" class="is-hidden relative z-10 flex flex-col flex-1 min-h-0">
+    <!-- Persistent Centered PV Watermark -->
+    <div class="pv-watermark" aria-hidden="true">
+      <svg viewBox="0 0 200 200" fill="none">
+        <circle cx="100" cy="100" r="88" stroke="#22d3ee" stroke-width="2.5" stroke-dasharray="8 6"/>
+        <text x="100" y="118" text-anchor="middle" font-family="Playfair Display, Georgia, serif" font-weight="700" font-size="72" fill="#22d3ee">PV</text>
+        <text x="100" y="142" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#f59e0b" letter-spacing="5">PREVISION</text>
+      </svg>
+    </div>
+
+    <!-- Top Header -->
+    <header class="glass-header px-4 pt-3 pb-3 shrink-0 z-20 relative">
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" id="btnHomeLogo" class="flex items-center gap-2.5 text-left">
+          <div class="w-9 h-9 rounded-xl bg-slate-900 border border-cyan-400/50 flex items-center justify-center font-display font-bold text-sm text-cyan-300 shadow">PV</div>
+          <div>
+            <div class="font-display font-bold text-base leading-none text-white">Prevision</div>
+            <div class="text-[10px] text-slate-400 mt-1" id="headerClock">--</div>
+          </div>
+        </button>
+
+        <div class="flex items-center gap-2">
+          <button type="button" id="btnSyncNow" title="Server Sync & Backup" class="w-9 h-9 rounded-full bg-slate-900 border border-slate-700 flex items-center justify-center text-cyan-300">
+            <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+          </button>
+          <button type="button" id="btnOpenProfile" class="flex items-center gap-2 pl-2.5 pr-1 py-1 rounded-full bg-slate-900 border border-slate-700">
+            <span id="hdrUserName" class="text-[11px] font-bold text-white max-w-[78px] truncate">Profile</span>
+            <img id="hdrAvatarImg" src="" alt="Profile" class="is-hidden w-7 h-7 rounded-full object-cover border border-cyan-400/60">
+            <div id="hdrAvatarFallback" class="w-7 h-7 rounded-full bg-cyan-400 text-slate-950 font-extrabold text-[11px] flex items-center justify-center">PV</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Notice Bar + Calendar Date Filter -->
+      <div class="mt-3 flex items-center gap-2">
+        <button type="button" id="btnOpenNoticeBoard" class="flex-1 flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#0d1930] border border-cyan-400/35 text-left min-w-0">
+          <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+          <span id="noticeBarText" class="text-xs text-slate-100 font-medium truncate">No notices yet — tap to add</span>
+        </button>
+        <button type="button" id="btnNoticeCalendar" title="Filter notices by date" class="w-10 h-10 shrink-0 rounded-xl bg-slate-900 border border-indigo-400/40 flex items-center justify-center text-cyan-300">
+          <i data-lucide="calendar-days" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Scrollable Tab Area -->
+    <main id="contentArea" class="scroll-area px-4 pt-4 relative z-10">
+      <section id="tab-today" class="space-y-4"></section>
+      <section id="tab-timetable" class="is-hidden space-y-4"></section>
+      <section id="tab-health" class="is-hidden space-y-4"></section>
+      <section id="tab-diary" class="is-hidden space-y-4"></section>
+    </main>
+
+    <!-- Bottom Navigation Bar (4 Tabs) -->
+    <nav class="glass-nav px-2 py-2 shrink-0 z-30 relative">
+      <div class="grid grid-cols-4 gap-1.5">
+        <button type="button" data-tab="today" class="nav-btn flex flex-col items-center gap-1 py-2 rounded-xl transition">
+          <i data-lucide="sparkles" class="w-5 h-5"></i>
+          <span class="text-[10px] font-semibold">Today</span>
+        </button>
+        <button type="button" data-tab="timetable" class="nav-btn flex flex-col items-center gap-1 py-2 rounded-xl transition">
+          <i data-lucide="clock" class="w-5 h-5"></i>
+          <span class="text-[10px] font-semibold">Timetable</span>
+        </button>
+        <button type="button" data-tab="health" class="nav-btn flex flex-col items-center gap-1 py-2 rounded-xl transition">
+          <i data-lucide="heart-pulse" class="w-5 h-5"></i>
+          <span class="text-[10px] font-semibold">Health</span>
+        </button>
+        <button type="button" data-tab="diary" class="nav-btn flex flex-col items-center gap-1 py-2 rounded-xl transition">
+          <i data-lucide="book-marked" class="w-5 h-5"></i>
+          <span class="text-[10px] font-semibold">Diary</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Draggable Floating AI Robot (only inside Main App) -->
+    <div id="robotFab" class="robot-fab" style="right: 14px; bottom: 82px;" title="Drag me anywhere! Tap to chat">
+      <svg width="28" height="28" viewBox="0 0 40 40" fill="none">
+        <line x1="20" y1="3" x2="20" y2="9" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="20" cy="3.5" r="2.5" fill="#fbbf24"/>
+        <rect x="7" y="10" width="26" height="20" rx="8" fill="#0f172a" stroke="#fff" stroke-width="2"/>
+        <circle cx="15" cy="19.5" r="3" fill="#22d3ee"/>
+        <circle cx="25" cy="19.5" r="3" fill="#22d3ee"/>
+        <path d="M15 25C16.5 26.8 23.5 26.8 25 25" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ==================== MODALS (SOLID BACKGROUNDS) ==================== -->
+  <!-- Notice Board Overlay -->
+  <div id="noticeModal" class="is-hidden absolute inset-0 z-[60] flex flex-col justify-end p-3" style="background: rgba(3, 6, 15, 0.72); backdrop-filter: blur(8px);">
+    <div class="pv-card max-h-[84%] flex flex-col overflow-hidden" style="background: #0c1428; border-color: rgba(34,211,238,0.4);">
+      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white">Notice Board &amp; Mails</h3>
+          <p class="text-xs text-slate-400" id="noticeFilterSubtitle">Your notices only</p>
+        </div>
+        <button type="button" id="btnCloseNoticeModal" class="p-2 rounded-xl bg-slate-800 text-slate-200"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="px-4 py-3 border-b border-slate-800 flex gap-2">
+        <input type="date" id="noticeDateFilter" class="pv-input py-2 text-xs flex-1">
+        <button type="button" id="btnClearNoticeDate" class="px-3 py-2 rounded-xl bg-slate-800 text-xs text-slate-200 font-semibold">All</button>
+      </div>
+      <div id="noticeListContainer" class="flex-1 overflow-y-auto p-4 space-y-2.5"></div>
+      <form id="addNoticeForm" class="p-3.5 border-t border-slate-800 space-y-2" style="background:#0a1020;">
+        <input type="text" id="newNoticeSender" class="pv-input py-2 text-xs" placeholder="From (e.g. HOD / Gmail)">
+        <div class="flex gap-2">
+          <input type="text" id="newNoticeInput" class="pv-input py-2 text-xs flex-1" placeholder="Write notice or mail update...">
+          <button type="submit" class="px-4 py-2 rounded-xl bg-cyan-400 text-slate-950 text-xs font-bold">Add</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Timetable Add/Edit Modal -->
+  <div id="slotModal" class="is-hidden absolute inset-0 z-[65] flex items-center justify-center p-4" style="background: rgba(3, 6, 15, 0.85); backdrop-filter: blur(8px);">
+    <div class="pv-card w-full max-h-[88%] flex flex-col overflow-hidden" style="background: #0c1428; border-color: rgba(99,102,241,0.45);">
+      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="text-base font-bold text-white" id="slotModalTitle">Add Period</h3>
+        <button type="button" id="btnCloseSlotModal" class="p-2 rounded-xl bg-slate-800 text-slate-200"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="slotForm" class="p-4 overflow-y-auto space-y-3 text-sm">
+        <input type="hidden" id="slotEditId">
+        <div>
+          <label class="block text-xs text-slate-300 font-semibold mb-1">Subject / Activity *</label>
+          <input type="text" id="slotTitle" class="pv-input" placeholder="e.g. Chemistry" required>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-300 font-semibold mb-1">Start Time *</label>
+            <input type="time" id="slotStart" class="pv-input" required>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 font-semibold mb-1">End Time *</label>
+            <input type="time" id="slotEnd" class="pv-input" required>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-300 font-semibold mb-1">Category</label>
+            <select id="slotCategory" class="pv-input">
+              <option value="Class">Class</option>
+              <option value="Work">Work</option>
+              <option value="Food">Food</option>
+              <option value="Health">Health</option>
+              <option value="Exam">Exam</option>
+              <option value="Personal">Personal</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 font-semibold mb-1">Room / Place</label>
+            <input type="text" id="slotRoom" class="pv-input" placeholder="Optional">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 font-semibold mb-1">Topic / Syllabus</label>
+          <input type="text" id="slotTopic" class="pv-input" placeholder="Optional (creates video link)">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 font-semibold mb-1">Diary Note / Extra Work</label>
+          <textarea id="slotNote" rows="2" class="pv-input" placeholder="Optional note..."></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-2 p-3 rounded-xl bg-amber-500/10 border border-amber-400/30 text-xs">
+          <label class="flex items-center gap-2"><input type="radio" name="slotScope" value="Permanent" checked class="accent-cyan-400"> Permanent</label>
+          <label class="flex items-center gap-2"><input type="radio" name="slotScope" value="Temporary" class="accent-amber-400"> Temporary</label>
+        </div>
+        <label class="flex items-center justify-between text-xs px-1">
+          <span>Enable notification alert</span>
+          <input type="checkbox" id="slotNotify" checked class="w-4 h-4 accent-cyan-400">
+        </label>
+        <div class="flex gap-2 pt-1">
+          <button type="button" id="btnDeleteSlot" class="is-hidden px-4 py-3 rounded-xl bg-rose-500/20 text-rose-300 font-bold text-xs">Delete</button>
+          <button type="submit" class="flex-1 py-3 rounded-xl bg-cyan-400 text-slate-950 font-extrabold text-sm">Save Period</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- AI Robot Modal -->
+  <div id="aiModal" class="is-hidden absolute inset-0 z-[70] flex flex-col justify-end p-3" style="background: rgba(3, 6, 15, 0.78); backdrop-filter: blur(8px);">
+    <div class="pv-card h-[72%] flex flex-col overflow-hidden" style="background: #0c1428; border-color: rgba(34,211,238,0.45);">
+      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="bot" class="w-5 h-5 text-cyan-300"></i>
+          <div>
+            <div class="text-sm font-bold text-white leading-none">PV AI Assistant</div>
+            <div class="text-[10px] text-emerald-300 mt-0.5">Reads your personal data</div>
+          </div>
+        </div>
+        <button type="button" id="btnCloseAiModal" class="p-2 rounded-xl bg-slate-800 text-slate-200"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="aiMessages" class="flex-1 overflow-y-auto p-4 space-y-2.5 text-xs"></div>
+      <div class="px-3 py-2 flex gap-2 overflow-x-auto border-t border-slate-800">
+        <button type="button" data-chip="My day" class="ai-chip shrink-0 px-3 py-1.5 rounded-full bg-cyan-500/15 text-cyan-200 text-xs font-semibold">My day</button>
+        <button type="button" data-chip="Health" class="ai-chip shrink-0 px-3 py-1.5 rounded-full bg-emerald-500/15 text-emerald-200 text-xs font-semibold">Health</button>
+        <button type="button" data-chip="Next class" class="ai-chip shrink-0 px-3 py-1.5 rounded-full bg-amber-500/15 text-amber-200 text-xs font-semibold">Next class</button>
+      </div>
+      <form id="aiForm" class="p-3 flex gap-2 border-t border-slate-800" style="background:#0a1020;">
+        <input type="text" id="aiInput" class="pv-input py-2.5 text-xs flex-1" placeholder="Ask PV Bot...">
+        <button type="submit" class="px-4 py-2.5 rounded-xl bg-cyan-400 text-slate-950 font-bold text-xs">Send</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Server Sync & Backup Modal -->
+  <div id="syncModal" class="is-hidden absolute inset-0 z-[72] flex items-center justify-center p-4" style="background: rgba(3, 6, 15, 0.85); backdrop-filter: blur(8px);">
+    <div class="pv-card w-full p-5 space-y-3.5" style="background: #0c1428; border-color: rgba(34,211,238,0.4);">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Server Sync &amp; Backup</h3>
+        <button type="button" id="btnCloseSyncModal" class="p-2 rounded-xl bg-slate-800 text-slate-200"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Your data stays on this phone unless you connect your own hosted server URL (from <code>server/server.js</code> in the zip).
+      </p>
+      <input type="url" id="syncUrlInput" class="pv-input text-xs" placeholder="https://your-server.com/api/sync">
+      <div class="flex gap-2">
+        <button type="button" id="btnPushServer" class="flex-1 py-2.5 rounded-xl bg-cyan-400 text-slate-950 font-bold text-xs">Save &amp; Sync</button>
+        <button type="button" id="btnDownloadJson" class="px-3.5 py-2.5 rounded-xl bg-slate-800 text-slate-200 font-semibold text-xs">Export JSON</button>
+      </div>
+      <button type="button" id="btnResetAllData" class="w-full py-2.5 rounded-xl bg-rose-500/15 border border-rose-400/35 text-rose-300 text-xs font-semibold">Reset All My Data</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'prevision_pv_userdata_v3';
+  const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const FULL_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const BRANCH_OPTIONS = {
+    'PUC-1': ['MPC', 'MBiPC'],
+    'PUC-2': ['MPC', 'MBiPC'],
+    'Engineering': ['AIML', 'CSE', 'ECE', 'EEE', 'CIVIL', 'MME', 'CHEM', 'MECH']
+  };
+  const QUOTES = [
+    "Small steady steps beat occasional bursts.",
+    "Water first, phone later—clear mind, sharper day.",
+    "Rest well tonight so tomorrow's work feels lighter.",
+    "Finish one priority task before checking anything else."
+  ];
+
+  function todayIso() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function addDaysIso(iso, delta) {
+    const [y, m, d] = iso.split('-').map(Number);
+    const dt = new Date(y, m - 1, d + delta);
+    return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+  }
+  function format12h(hhmm) {
+    if (!hhmm || !hhmm.includes(':')) return hhmm || '';
+    const [hStr, mStr] = hhmm.split(':');
+    let h = parseInt(hStr, 10);
+    const ap = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return `${h}:${mStr} ${ap}`;
+  }
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  }
+  function show(id) { document.getElementById(id).classList.remove('is-hidden'); }
+  function hide(id) { document.getElementById(id).classList.add('is-hidden'); }
+
+  function createEmptyState() {
+    const tt = {};
+    DAYS.forEach(d => { tt[d] = []; });
+    return {
+      onboarded: false,
+      notifPermission: 'pending',
+      serverUrl: '',
+      profile: {
+        name: '', age: '', profession: 'Student', collegeId: '', academicYear: '',
+        program: 'Engineering', branch: 'CSE', semester: 'Sem-1', workDetail: '',
+        collegeName: '', gmail: '', phone: '', morningWork: '', avatarDataUrl: ''
+      },
+      activeTab: 'today',
+      selectedDay: DAYS[new Date().getDay()],
+      notices: [],
+      timetable: tt,
+      todayTasks: [],
+      health: { waterMl: 0, waterGoal: 2500, sleepHours: 0, mood: '', physicalNote: '', mentalNote: '' },
+      diary: [],
+      lastMidnightSync: todayIso(),
+      aiHistory: []
+    };
+  }
+
+  let state = loadState();
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return createEmptyState();
+  }
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  async function syncToServer(silent = false) {
+    const url = (state.serverUrl || '').trim();
+    if (!url) {
+      if (!silent) showToast('No Server URL', 'Paste your server URL in Sync settings.', 'amber');
+      return;
+    }
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ syncedAt: new Date().toISOString(), user: state.profile, data: state })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (!silent) showToast('Synced', 'Your data uploaded to your server.', 'emerald');
+    } catch (e) {
+      if (!silent) showToast('Sync Failed', 'Could not reach your server URL.', 'rose');
+    }
+  }
+
+  function showToast(title, msg, tone = 'cyan') {
+    const cMap = { cyan:'border-cyan-400/50', amber:'border-amber-400/50', emerald:'border-emerald-400/50', rose:'border-rose-400/50' };
+    const tc = document.getElementById('toastContainer');
+    const el = document.createElement('div');
+    el.className = `toast-anim rounded-xl border px-3.5 py-2.5 shadow-2xl text-xs ${cMap[tone] || cMap.cyan}`;
+    el.style.background = '#0f172a';
+    el.innerHTML = `<div class="font-bold text-white">${esc(title)}</div><div class="text-slate-300 mt-0.5">${esc(msg)}</div>`;
+    tc.appendChild(el);
+    setTimeout(() => el.remove(), 2800);
+  }
+
+  function updateClock() {
+    const now = new Date();
+    const el = document.getElementById('headerClock');
+    if (el) el.textContent = `${DAYS[now.getDay()]} ${now.getDate()} • ${now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`;
+    if (state.lastMidnightSync !== todayIso()) performMidnightSync(true);
+  }
+
+  function performMidnightSync(silent = false) {
+    const tomorrow = addDaysIso(todayIso(), 1);
+    let moved = 0;
+    state.todayTasks.forEach(t => { if (!t.done && !t.shifted) { t.shifted = true; t.dueDate = tomorrow; moved++; } });
+    state.lastMidnightSync = todayIso();
+    if (moved > 0) {
+      state.diary.unshift({ id: 'sync-' + Date.now(), date: todayIso(), time: '12:00 AM', tag: 'Auto-Sync', text: `${moved} incomplete task(s) shifted to tomorrow's free schedule.` });
+    }
+    saveState();
+    renderAll();
+    if (!silent) showToast('12:00 AM Sync', moved > 0 ? `${moved} task(s) moved to tomorrow.` : 'All tasks completed.', 'amber');
+  }
+
+  function renderHeader() {
+    const name = state.profile.name || 'Profile';
+    document.getElementById('hdrUserName').textContent = name;
+    const img = document.getElementById('hdrAvatarImg');
+    const fb = document.getElementById('hdrAvatarFallback');
+    if (state.profile.avatarDataUrl) {
+      img.src = state.profile.avatarDataUrl;
+      img.classList.remove('is-hidden');
+      fb.classList.add('is-hidden');
+    } else {
+      img.classList.add('is-hidden');
+      fb.classList.remove('is-hidden');
+      fb.textContent = name.slice(0, 2).toUpperCase();
+    }
+    const nb = document.getElementById('noticeBarText');
+    nb.textContent = state.notices.length
+      ? `${state.notices[0].sender ? state.notices[0].sender + ': ' : ''}${state.notices[0].body}`
+      : 'No notices yet — tap to add';
+  }
+
+  // ==================== TAB 1: TODAY ====================
+  function renderTodayTab() {
+    const el = document.getElementById('tab-today');
+    const now = new Date();
+    const todayDay = DAYS[now.getDay()];
+    const slots = (state.timetable[todayDay] || []).slice().sort((a, b) => a.start.localeCompare(b.start));
+    const pending = state.todayTasks.filter(t => !t.done).length;
+    const waterPct = state.health.waterGoal ? Math.min(100, Math.round((state.health.waterMl / state.health.waterGoal) * 100)) : 0;
+
+    el.innerHTML = `
+      <div class="pv-card p-4">
+        <div class="text-[10px] uppercase tracking-widest text-cyan-300 font-bold">${FULL_DAYS[now.getDay()]} • Live</div>
+        <h2 class="font-display text-2xl font-bold text-white mt-1">${state.profile.name ? esc(state.profile.name) : 'Welcome'}</h2>
+        <p class="text-xs text-slate-400 mt-1">${state.profile.collegeName ? esc(state.profile.collegeName) : 'Tap Profile (top-right) to add your details'}</p>
+        <div class="grid grid-cols-3 gap-2.5 mt-4">
+          <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-center">
+            <div class="text-lg font-extrabold text-amber-300">${pending}</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Pending</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-center">
+            <div class="text-lg font-extrabold text-cyan-300">${waterPct}%</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Water</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-center">
+            <div class="text-lg font-extrabold text-indigo-300">${slots.length}</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Periods</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pv-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">Today's Tasks</h3>
+          ${pending > 0 ? `<button type="button" id="btnShiftIncomplete" class="text-[11px] px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-200 font-semibold">Shift → Tomorrow</button>` : ''}
+        </div>
+        <div class="space-y-2">
+          ${state.todayTasks.length === 0
+            ? `<div class="text-xs text-slate-400 py-2">No tasks yet. Add your first task below.</div>`
+            : state.todayTasks.map(t => `
+              <div class="flex items-center gap-3 p-3 rounded-xl bg-slate-900 border border-slate-800">
+                <button type="button" class="toggle-task w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${t.done ? 'bg-emerald-400 border-emerald-300 text-slate-950' : 'border-slate-600 text-transparent'}" data-id="${t.id}">
+                  <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                </button>
+                <div class="flex-1 min-w-0">
+                  <div class="text-xs font-medium ${t.done ? 'line-through text-slate-500' : 'text-slate-100'}">${esc(t.title)}</div>
+                  ${t.shifted ? `<div class="text-[10px] text-amber-300 mt-0.5">Shifted to ${t.dueDate}</div>` : ''}
+                </div>
+              </div>
+            `).join('')}
+        </div>
+        <form id="addTaskForm" class="flex gap-2 pt-1">
+          <input type="text" id="newTaskInput" class="pv-input py-2.5 text-xs flex-1" placeholder="Add a task for today...">
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-cyan-400 text-slate-950 font-bold text-xs">Add</button>
+        </form>
+      </div>
+
+      <div class="pv-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">Today's Activities</h3>
+          <button type="button" id="btnQuickAddPeriod" class="text-[11px] px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-200 font-semibold">+ Add Period</button>
+        </div>
+        <div class="space-y-2.5">
+          ${slots.length === 0
+            ? `<div class="text-xs text-slate-400 py-2">No periods added for ${todayDay}. Build your own timetable.</div>`
+            : slots.map(s => `
+              <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="text-[11px] text-cyan-300 font-bold">${format12h(s.start)} – ${format12h(s.end)}</div>
+                  <div class="text-sm font-bold text-white truncate mt-0.5">${esc(s.title)}</div>
+                  ${s.room || s.topic ? `<div class="text-[11px] text-slate-400 truncate mt-0.5">${esc(s.room || '')}${s.room && s.topic ? ' • ' : ''}${esc(s.topic || '')}</div>` : ''}
+                </div>
+                <span class="text-[10px] px-2 py-1 rounded-lg bg-slate-800 text-slate-300 font-semibold shrink-0">${esc(s.category)}</span>
+              </div>
+            `).join('')}
+        </div>
+      </div>
+
+      <div class="pv-card p-4 border-emerald-400/25">
+        <div class="text-[10px] uppercase tracking-widest text-emerald-300 font-bold">Daily Quote</div>
+        <p class="font-display italic text-sm text-slate-100 mt-1.5">“${QUOTES[now.getHours() % QUOTES.length]}”</p>
+      </div>
+    `;
+
+    el.querySelectorAll('.toggle-task').forEach(b => b.addEventListener('click', () => {
+      const t = state.todayTasks.find(x => x.id === b.dataset.id);
+      if (t) { t.done = !t.done; saveState(); renderTodayTab(); }
+    }));
+    const shiftBtn = document.getElementById('btnShiftIncomplete');
+    if (shiftBtn) shiftBtn.addEventListener('click', () => performMidnightSync(false));
+    document.getElementById('addTaskForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const v = document.getElementById('newTaskInput').value.trim();
+      if (!v) return;
+      state.todayTasks.unshift({ id: 't-' + Date.now(), title: v, done: false, shifted: false, dueDate: todayIso() });
+      saveState(); renderTodayTab();
+    });
+    document.getElementById('btnQuickAddPeriod').addEventListener('click', () => {
+      state.selectedDay = todayDay;
+      switchTab('timetable');
+      openSlotModal(null);
+    });
+    lucide.createIcons();
+  }
+
+  // ==================== TAB 2: TIMETABLE ====================
+  function renderTimetableTab() {
+    const el = document.getElementById('tab-timetable');
+    const day = state.selectedDay;
+    const slots = (state.timetable[day] || []).slice().sort((a, b) => a.start.localeCompare(b.start));
+
+    el.innerHTML = `
+      <div class="pv-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-[10px] uppercase tracking-widest text-indigo-300 font-bold">Weekly 24-Hour Loop</div>
+            <h2 class="text-lg font-bold text-white">${day} Timetable</h2>
+          </div>
+          <button type="button" id="btnAddSlot" class="px-3.5 py-2 rounded-xl bg-cyan-400 text-slate-950 font-bold text-xs">+ Add Period</button>
+        </div>
+        <div class="grid grid-cols-7 gap-1.5">
+          ${DAYS.map(d => `<button type="button" data-day="${d}" class="day-pill py-2 rounded-xl text-[11px] font-bold ${d === day ? 'bg-cyan-400 text-slate-950' : 'bg-slate-900 text-slate-300 border border-slate-800'}">${d}</button>`).join('')}
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        ${slots.length === 0
+          ? `<div class="pv-card p-6 text-center text-xs text-slate-400">No periods added for ${day}. Tap <b>+ Add Period</b> above.</div>`
+          : slots.map(s => `
+            <div class="pv-card p-4 space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs text-cyan-300 font-bold">${format12h(s.start)} – ${format12h(s.end)} • <span class="${s.scope === 'Temporary' ? 'text-amber-300' : 'text-slate-400'}">${s.scope}</span></div>
+                  <div class="text-base font-bold text-white mt-0.5">${esc(s.title)}</div>
+                  ${s.room ? `<div class="text-xs text-slate-400">${esc(s.room)}</div>` : ''}
+                </div>
+                <div class="flex gap-1.5 shrink-0">
+                  <button type="button" class="btn-ping p-2 rounded-xl bg-slate-800 text-amber-300" data-id="${s.id}"><i data-lucide="bell" class="w-4 h-4"></i></button>
+                  <button type="button" class="btn-edit p-2 rounded-xl bg-slate-800 text-cyan-300" data-id="${s.id}"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                </div>
+              </div>
+              ${s.note ? `<div class="text-xs text-slate-300 bg-slate-900 rounded-xl p-2.5 border border-slate-800">${esc(s.note)}</div>` : ''}
+              ${s.topic ? `<a href="https://www.youtube.com/results?search_query=${encodeURIComponent(s.title + ' ' + s.topic)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs text-indigo-300 font-semibold">Watch video links for "${esc(s.topic)}" ↗</a>` : ''}
+            </div>
+          `).join('')}
+      </div>
+    `;
+
+    el.querySelectorAll('.day-pill').forEach(b => b.addEventListener('click', () => { state.selectedDay = b.dataset.day; saveState(); renderTimetableTab(); }));
+    document.getElementById('btnAddSlot').addEventListener('click', () => openSlotModal(null));
+    el.querySelectorAll('.btn-edit').forEach(b => b.addEventListener('click', () => openSlotModal(b.dataset.id)));
+    el.querySelectorAll('.btn-ping').forEach(b => b.addEventListener('click', () => {
+      const s = (state.timetable[day] || []).find(x => x.id === b.dataset.id);
+      if (s) showToast(`${s.title} at ${format12h(s.start)}`, s.room || 'Scheduled reminder', 'amber');
+    }));
+    lucide.createIcons();
+  }
+
+  function openSlotModal(slotId) {
+    const del = document.getElementById('btnDeleteSlot');
+    if (slotId) {
+      const s = (state.timetable[state.selectedDay] || []).find(x => x.id === slotId);
+      if (!s) return;
+      document.getElementById('slotModalTitle').textContent = `Edit ${state.selectedDay} Period`;
+      document.getElementById('slotEditId').value = s.id;
+      document.getElementById('slotTitle').value = s.title;
+      document.getElementById('slotStart').value = s.start;
+      document.getElementById('slotEnd').value = s.end;
+      document.getElementById('slotCategory').value = s.category;
+      document.getElementById('slotRoom').value = s.room || '';
+      document.getElementById('slotTopic').value = s.topic || '';
+      document.getElementById('slotNote').value = s.note || '';
+      document.getElementById('slotNotify').checked = !!s.notify;
+      document.querySelectorAll('input[name="slotScope"]').forEach(r => r.checked = r.value === (s.scope || 'Permanent'));
+      del.classList.remove('is-hidden');
+    } else {
+      document.getElementById('slotModalTitle').textContent = `Add ${state.selectedDay} Period`;
+      document.getElementById('slotEditId').value = '';
+      document.getElementById('slotTitle').value = '';
+      document.getElementById('slotStart').value = '';
+      document.getElementById('slotEnd').value = '';
+      document.getElementById('slotCategory').value = 'Class';
+      document.getElementById('slotRoom').value = '';
+      document.getElementById('slotTopic').value = '';
+      document.getElementById('slotNote').value = '';
+      document.getElementById('slotNotify').checked = true;
+      del.classList.add('is-hidden');
+    }
+    show('slotModal');
+  }
+
+  // ==================== TAB 3: HEALTH ====================
+  function renderHealthTab() {
+    const el = document.getElementById('tab-health');
+    const h = state.health;
+    const moods = ['Energetic', 'Focused', 'Calm', 'Tired', 'Stressed'];
+
+    el.innerHTML = `
+      <div class="grid grid-cols-2 gap-3">
+        <div class="pv-card p-4">
+          <div class="text-xs font-bold text-cyan-300">Water Intake</div>
+          <div class="text-xl font-extrabold text-white mt-1">${h.waterMl} <span class="text-xs font-medium text-slate-400">ml</span></div>
+          <div class="flex gap-2 mt-3">
+            <button type="button" id="wMinus" class="flex-1 py-2 rounded-xl bg-slate-800 text-xs font-bold">-250</button>
+            <button type="button" id="wPlus" class="flex-1 py-2 rounded-xl bg-cyan-500/20 text-cyan-200 text-xs font-bold">+250</button>
+          </div>
+        </div>
+        <div class="pv-card p-4">
+          <div class="text-xs font-bold text-indigo-300">Sleep Hours</div>
+          <div class="text-xl font-extrabold text-white mt-1">${h.sleepHours} <span class="text-xs font-medium text-slate-400">hrs</span></div>
+          <input type="number" id="sleepInp" min="0" max="24" step="0.5" value="${h.sleepHours}" class="pv-input py-1.5 mt-2.5 text-xs">
+        </div>
+      </div>
+
+      <div class="pv-card p-4 space-y-3">
+        <div class="text-sm font-bold text-white">Mental Fitness Check-In</div>
+        <div class="flex flex-wrap gap-2">
+          ${moods.map(m => `<button type="button" data-mood="${m}" class="mood-btn px-3.5 py-2 rounded-full text-xs font-semibold border ${h.mood === m ? 'bg-amber-400 text-slate-950 border-amber-300' : 'bg-slate-900 text-slate-300 border-slate-700'}">${m}</button>`).join('')}
+        </div>
+      </div>
+
+      <div class="pv-card p-4 space-y-3">
+        <div class="text-sm font-bold text-white">Physical &amp; Mental Health Notes</div>
+        <div>
+          <label class="block text-xs text-emerald-300 font-semibold mb-1">Physical Note</label>
+          <textarea id="physNote" rows="2" class="pv-input text-xs" placeholder="Workouts, meals, aches...">${esc(h.physicalNote)}</textarea>
+        </div>
+        <div>
+          <label class="block text-xs text-indigo-300 font-semibold mb-1">Mental Note</label>
+          <textarea id="mentNote" rows="2" class="pv-input text-xs" placeholder="Stress, focus, gratitude...">${esc(h.mentalNote)}</textarea>
+        </div>
+        <button type="button" id="btnSaveHealth" class="w-full py-3 rounded-xl bg-emerald-400 text-slate-950 font-bold text-sm">Save Health Notes</button>
+      </div>
+    `;
+
+    document.getElementById('wPlus').addEventListener('click', () => { h.waterMl += 250; saveState(); renderHealthTab(); });
+    document.getElementById('wMinus').addEventListener('click', () => { h.waterMl = Math.max(0, h.waterMl - 250); saveState(); renderHealthTab(); });
+    document.getElementById('sleepInp').addEventListener('change', e => { h.sleepHours = Math.max(0, parseFloat(e.target.value) || 0); saveState(); renderHealthTab(); });
+    el.querySelectorAll('.mood-btn').forEach(b => b.addEventListener('click', () => { h.mood = b.dataset.mood; saveState(); renderHealthTab(); }));
+    document.getElementById('btnSaveHealth').addEventListener('click', () => {
+      h.physicalNote = document.getElementById('physNote').value.trim();
+      h.mentalNote = document.getElementById('mentNote').value.trim();
+      saveState(); showToast('Saved', 'Health notes updated.', 'emerald');
+    });
+  }
+
+  // ==================== TAB 4: DIARY ====================
+  function renderDiaryTab() {
+    const el = document.getElementById('tab-diary');
+    el.innerHTML = `
+      <div class="pv-card p-4 flex items-center justify-between gap-3">
+        <div>
+          <div class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">12:00 AM Auto-Sync</div>
+          <div class="text-lg font-bold text-white">Real-Time Diary</div>
+        </div>
+        <button type="button" id="btnSimMidnight" class="px-3.5 py-2 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-bold">Run Sync</button>
+      </div>
+
+      <form id="diaryForm" class="pv-card p-4 space-y-3">
+        <textarea id="diaryInput" rows="3" class="pv-input text-xs" placeholder="Write your diary or period note..." required></textarea>
+        <div class="flex gap-2">
+          <select id="diaryTag" class="pv-input py-2 text-xs flex-1">
+            <option value="Period">Period</option>
+            <option value="Syllabus">Syllabus</option>
+            <option value="Exam">Exam</option>
+            <option value="Personal">Personal</option>
+          </select>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-cyan-400 text-slate-950 font-bold text-xs">Save</button>
+        </div>
+      </form>
+
+      <div class="space-y-2.5">
+        ${state.diary.length === 0
+          ? `<div class="pv-card p-6 text-center text-xs text-slate-400">Your diary is empty. Start writing above.</div>`
+          : state.diary.map(d => `
+            <div class="pv-card p-4">
+              <div class="flex justify-between text-[11px] mb-1.5"><span class="text-cyan-300 font-bold">${esc(d.tag)}</span><span class="text-slate-400">${esc(d.date)} • ${esc(d.time)}</span></div>
+              <div class="text-xs text-slate-100 leading-relaxed">${esc(d.text)}</div>
+            </div>
+          `).join('')}
+      </div>
+    `;
+
+    document.getElementById('btnSimMidnight').addEventListener('click', () => performMidnightSync(false));
+    document.getElementById('diaryForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const txt = document.getElementById('diaryInput').value.trim();
+      if (!txt) return;
+      state.diary.unshift({ id: 'd-' + Date.now(), date: todayIso(), time: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }), tag: document.getElementById('diaryTag').value, text: txt });
+      saveState(); renderDiaryTab();
+    });
+  }
+
+  // ==================== NOTICES ====================
+  function openNoticeModal(date = '') {
+    show('noticeModal');
+    document.getElementById('contentArea').classList.add('content-blur');
+    document.getElementById('noticeDateFilter').value = date;
+    renderNoticeList();
+  }
+  function closeNoticeModal() {
+    hide('noticeModal');
+    document.getElementById('contentArea').classList.remove('content-blur');
+  }
+  function renderNoticeList() {
+    const fd = document.getElementById('noticeDateFilter').value;
+    const list = fd ? state.notices.filter(n => n.date === fd) : state.notices;
+    document.getElementById('noticeFilterSubtitle').textContent = fd ? `Date: ${fd}` : `${state.notices.length} notice(s)`;
+    const c = document.getElementById('noticeListContainer');
+    c.innerHTML = list.length === 0
+      ? `<div class="p-6 text-center text-xs text-slate-400">No notices yet. Add one below.</div>`
+      : list.map(n => `<div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 text-xs"><div class="flex justify-between text-[10px] text-amber-300 font-bold mb-1"><span>${esc(n.sender || 'Notice')}</span><span>${esc(n.date)}</span></div><div class="text-slate-100 leading-relaxed">${esc(n.body)}</div></div>`).join('');
+  }
+
+  // ==================== AI ROBOT ====================
+  function renderAiMessages() {
+    const box = document.getElementById('aiMessages');
+    if (state.aiHistory.length === 0) {
+      box.innerHTML = `<div class="text-xs text-slate-400 text-center py-8">Hi! Tap a quick chip or ask about your own data.</div>`;
+      return;
+    }
+    box.innerHTML = state.aiHistory.map(m => `<div class="flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}"><div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 leading-relaxed ${m.role === 'user' ? 'bg-cyan-400 text-slate-950 font-semibold' : 'bg-slate-800 text-slate-100'}">${esc(m.text)}</div></div>`).join('');
+    box.scrollTop = box.scrollHeight;
+  }
+  function sendAi(text) {
+    if (!text.trim()) return;
+    const q = text.toLowerCase();
+    const todayDay = DAYS[new Date().getDay()];
+    const slots = state.timetable[todayDay] || [];
+    const pending = state.todayTasks.filter(t => !t.done).length;
+    let reply = '';
+    if (q.includes('health')) reply = `Water: ${state.health.waterMl}ml, Sleep: ${state.health.sleepHours}h, Mood: ${state.health.mood || 'Not logged yet'}.`;
+    else if (q.includes('next')) reply = slots.length ? `First/next period on ${todayDay}: ${slots[0].title} at ${format12h(slots[0].start)}.` : `No periods added for ${todayDay} yet.`;
+    else reply = `Hello ${state.profile.name || 'friend'}! You have ${slots.length} period(s) today and ${pending} pending task(s).`;
+    state.aiHistory.push({ role: 'user', text: text.trim() }, { role: 'bot', text: reply });
+    saveState(); renderAiMessages();
+  }
+
+  function setupDraggableRobot() {
+    const fab = document.getElementById('robotFab');
+    const shell = document.getElementById('appShell');
+    let drag = false, moved = false, sx = 0, sy = 0, ol = 0, ot = 0;
+    const pt = e => e.touches ? e.touches[0] : e;
+    fab.addEventListener('mousedown', start);
+    fab.addEventListener('touchstart', start, { passive: true });
+    window.addEventListener('mousemove', move);
+    window.addEventListener('touchmove', move, { passive: false });
+    window.addEventListener('mouseup', end);
+    window.addEventListener('touchend', end);
+    function start(e) {
+      drag = true; moved = false;
+      const p = pt(e), fr = fab.getBoundingClientRect(), sr = shell.getBoundingClientRect();
+      sx = p.clientX; sy = p.clientY; ol = fr.left - sr.left; ot = fr.top - sr.top;
+      fab.style.right = 'auto'; fab.style.bottom = 'auto'; fab.style.left = ol + 'px'; fab.style.top = ot + 'px';
+    }
+    function move(e) {
+      if (!drag) return;
+      const p = pt(e), dx = p.clientX - sx, dy = p.clientY - sy;
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+      const sr = shell.getBoundingClientRect();
+      fab.style.left = Math.max(8, Math.min(sr.width - fab.offsetWidth - 8, ol + dx)) + 'px';
+      fab.style.top = Math.max(8, Math.min(sr.height - fab.offsetHeight - 8, ot + dy)) + 'px';
+      if (e.cancelable) e.preventDefault();
+    }
+    function end() {
+      if (!drag) return;
+      drag = false;
+      if (!moved) { renderAiMessages(); show('aiModal'); }
+    }
+  }
+
+  // ==================== ONBOARDING ====================
+  let selProf = 'Student', tmpAvatar = '';
+  function syncBranches() {
+    const p = document.getElementById('fProgram').value;
+    document.getElementById('fBranch').innerHTML = (BRANCH_OPTIONS[p] || []).map(b => `<option value="${b}">${b}</option>`).join('');
+    document.getElementById('semesterWrap').classList.toggle('is-hidden', p !== 'Engineering');
+  }
+  function syncProfUI() {
+    document.querySelectorAll('.prof-btn').forEach(b => {
+      const a = b.dataset.prof === selProf;
+      b.className = `prof-btn ${b.dataset.prof === 'Businessman' ? 'col-span-2' : ''} px-3 py-3 rounded-xl border text-xs font-semibold text-left ${a ? 'bg-cyan-400/20 border-cyan-300 text-cyan-200' : 'bg-slate-900 border-slate-700 text-slate-300'}`;
+    });
+    const isS = selProf === 'Student';
+    document.getElementById('studentFields').classList.toggle('is-hidden', !isS);
+    document.getElementById('workFields').classList.toggle('is-hidden', isS);
+    document.getElementById('lblOrgName').innerHTML = isS
+      ? 'College Name <span class="text-rose-400">*</span>'
+      : 'Workplace / Business Name <span class="text-rose-400">*</span>';
+  }
+  function openOnboarding(isEdit) {
+    hide('mainApp');
+    document.getElementById('onboardingTitle').textContent = isEdit ? 'Edit Your Profile' : 'Setup Your Profile';
+    document.getElementById('btnCloseOnboarding').classList.toggle('is-hidden', !isEdit);
+    const p = state.profile;
+    document.getElementById('fName').value = p.name;
+    document.getElementById('fAge').value = p.age;
+    selProf = p.profession || 'Student';
+    document.getElementById('fCollegeId').value = p.collegeId;
+    document.getElementById('fAcademicYear').value = p.academicYear;
+    document.getElementById('fProgram').value = p.program || 'Engineering';
+    syncBranches();
+    document.getElementById('fBranch').value = p.branch || 'CSE';
+    document.getElementById('fSemester').value = p.semester || 'Sem-1';
+    document.getElementById('fWorkDetail').value = p.workDetail;
+    document.getElementById('fCollegeName').value = p.collegeName;
+    document.getElementById('fGmail').value = p.gmail;
+    document.getElementById('fPhone').value = p.phone;
+    document.getElementById('fMorningWork').value = p.morningWork;
+    document.getElementById('fServerUrl').value = state.serverUrl || '';
+    tmpAvatar = p.avatarDataUrl || '';
+    updAvatarPrev(); syncProfUI();
+    hide('formError');
+    show('onboardingScreen');
+  }
+  function closeOnboardingToMain() {
+    hide('onboardingScreen');
+    show('mainApp');
+  }
+  function updAvatarPrev() {
+    document.getElementById('previewAvatarImg').classList.toggle('is-hidden', !tmpAvatar);
+    if (tmpAvatar) document.getElementById('previewAvatarImg').src = tmpAvatar;
+    document.getElementById('previewAvatarFallback').classList.toggle('is-hidden', !!tmpAvatar);
+    document.getElementById('btnClearPic').classList.toggle('is-hidden', !tmpAvatar);
+  }
+
+  function switchTab(tab) {
+    state.activeTab = tab; saveState();
+    ['today', 'timetable', 'health', 'diary'].forEach(t => document.getElementById(`tab-${t}`).classList.toggle('is-hidden', t !== tab));
+    document.querySelectorAll('.nav-btn').forEach(b => {
+      const a = b.dataset.tab === tab;
+      b.className = `nav-btn flex flex-col items-center gap-1 py-2 rounded-xl transition ${a ? 'text-cyan-300 bg-cyan-500/15' : 'text-slate-400'}`;
+    });
+    if (tab === 'today') renderTodayTab();
+    if (tab === 'timetable') renderTimetableTab();
+    if (tab === 'health') renderHealthTab();
+    if (tab === 'diary') renderDiaryTab();
+  }
+  function renderAll() { renderHeader(); switchTab(state.activeTab || 'today'); }
+
+  function init() {
+    lucide.createIcons();
+    updateClock();
+    setInterval(updateClock, 30000);
+    setupDraggableRobot();
+
+    document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    document.getElementById('btnHomeLogo').addEventListener('click', () => switchTab('today'));
+    document.getElementById('btnOpenProfile').addEventListener('click', () => openOnboarding(true));
+    document.getElementById('btnCloseOnboarding').addEventListener('click', closeOnboardingToMain);
+
+    document.getElementById('btnAllowNotif').addEventListener('click', () => {
+      state.notifPermission = 'granted'; saveState();
+      hide('permissionOverlay');
+      if (!state.onboarded) openOnboarding(false);
+      else show('mainApp');
+    });
+    document.getElementById('btnDenyNotif').addEventListener('click', () => {
+      state.notifPermission = 'denied'; saveState();
+      hide('permissionOverlay');
+      if (!state.onboarded) openOnboarding(false);
+      else show('mainApp');
+    });
+
+    document.querySelectorAll('.prof-btn').forEach(b => b.addEventListener('click', () => { selProf = b.dataset.prof; syncProfUI(); }));
+    document.getElementById('fProgram').addEventListener('change', syncBranches);
+    document.getElementById('profilePicInput').addEventListener('change', e => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      const r = new FileReader(); r.onload = () => { tmpAvatar = r.result; updAvatarPrev(); }; r.readAsDataURL(f);
+    });
+    document.getElementById('btnClearPic').addEventListener('click', () => { tmpAvatar = ''; updAvatarPrev(); });
+
+    document.getElementById('profileForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('fName').value.trim();
+      const cid = document.getElementById('fCollegeId').value.trim();
+      const wd = document.getElementById('fWorkDetail').value.trim();
+      const org = document.getElementById('fCollegeName').value.trim();
+      const gm = document.getElementById('fGmail').value.trim();
+      const err = document.getElementById('formError');
+      if (!name || !org || !gm || (selProf === 'Student' && !cid) || (selProf !== 'Student' && !wd)) {
+        err.textContent = 'Please fill all mandatory (*) fields.'; show('formError'); return;
+      }
+      state.profile = {
+        name, age: document.getElementById('fAge').value.trim(), profession: selProf,
+        collegeId: cid, academicYear: document.getElementById('fAcademicYear').value.trim(),
+        program: document.getElementById('fProgram').value, branch: document.getElementById('fBranch').value,
+        semester: document.getElementById('fSemester').value, workDetail: wd, collegeName: org,
+        gmail: gm, phone: document.getElementById('fPhone').value.trim(),
+        morningWork: document.getElementById('fMorningWork').value.trim(), avatarDataUrl: tmpAvatar
+      };
+      state.serverUrl = document.getElementById('fServerUrl').value.trim();
+      state.onboarded = true; saveState();
+      closeOnboardingToMain();
+      renderAll();
+      if (state.serverUrl) syncToServer(true);
+      showToast('Profile Saved', `Welcome, ${name}!`, 'emerald');
+    });
+
+    document.getElementById('btnOpenNoticeBoard').addEventListener('click', () => openNoticeModal(''));
+    document.getElementById('btnNoticeCalendar').addEventListener('click', () => openNoticeModal(todayIso()));
+    document.getElementById('btnCloseNoticeModal').addEventListener('click', closeNoticeModal);
+    document.getElementById('noticeDateFilter').addEventListener('change', renderNoticeList);
+    document.getElementById('btnClearNoticeDate').addEventListener('click', () => { document.getElementById('noticeDateFilter').value = ''; renderNoticeList(); });
+    document.getElementById('addNoticeForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const body = document.getElementById('newNoticeInput').value.trim(); if (!body) return;
+      state.notices.unshift({ id: 'n-' + Date.now(), date: document.getElementById('noticeDateFilter').value || todayIso(), sender: document.getElementById('newNoticeSender').value.trim(), body });
+      document.getElementById('newNoticeInput').value = '';
+      saveState(); renderNoticeList(); renderHeader();
+    });
+
+    document.getElementById('btnCloseSlotModal').addEventListener('click', () => hide('slotModal'));
+    document.getElementById('slotForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const id = document.getElementById('slotEditId').value || `${state.selectedDay}-${Date.now()}`;
+      const entry = {
+        id, title: document.getElementById('slotTitle').value.trim(),
+        start: document.getElementById('slotStart').value, end: document.getElementById('slotEnd').value,
+        category: document.getElementById('slotCategory').value, room: document.getElementById('slotRoom').value.trim(),
+        topic: document.getElementById('slotTopic').value.trim(), note: document.getElementById('slotNote').value.trim(),
+        notify: document.getElementById('slotNotify').checked,
+        scope: document.querySelector('input[name="slotScope"]:checked').value
+      };
+      const arr = state.timetable[state.selectedDay];
+      const i = arr.findIndex(x => x.id === id);
+      if (i >= 0) arr[i] = entry; else arr.push(entry);
+      saveState(); hide('slotModal');
+      renderTimetableTab(); renderTodayTab();
+      showToast('Period Saved', `${entry.title} (${entry.scope})`, 'emerald');
+    });
+    document.getElementById('btnDeleteSlot').addEventListener('click', () => {
+      const id = document.getElementById('slotEditId').value;
+      state.timetable[state.selectedDay] = state.timetable[state.selectedDay].filter(x => x.id !== id);
+      saveState(); hide('slotModal'); renderTimetableTab();
+    });
+
+    document.getElementById('btnCloseAiModal').addEventListener('click', () => hide('aiModal'));
+    document.getElementById('aiForm').addEventListener('submit', e => { e.preventDefault(); const i = document.getElementById('aiInput'); sendAi(i.value); i.value = ''; });
+    document.querySelectorAll('.ai-chip').forEach(b => b.addEventListener('click', () => sendAi(b.dataset.chip)));
+
+    document.getElementById('btnSyncNow').addEventListener('click', () => {
+      document.getElementById('syncUrlInput').value = state.serverUrl || '';
+      show('syncModal');
+    });
+    document.getElementById('btnCloseSyncModal').addEventListener('click', () => hide('syncModal'));
+    document.getElementById('btnPushServer').addEventListener('click', () => {
+      state.serverUrl = document.getElementById('syncUrlInput').value.trim();
+      saveState(); syncToServer(false);
+    });
+    document.getElementById('btnDownloadJson').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'prevision_my_data.json'; a.click();
+    });
+    document.getElementById('btnResetAllData').addEventListener('click', () => {
+      state = createEmptyState(); saveState();
+      hide('syncModal');
+      renderAll(); openOnboarding(false);
+    });
+
+    renderAll();
+    setTimeout(() => {
+      const s = document.getElementById('splashScreen');
+      s.style.opacity = '0'; s.style.transition = 'opacity 0.35s';
+      setTimeout(() => {
+        hide('splashScreen');
+        if (state.notifPermission === 'pending') show('permissionOverlay');
+        else if (!state.onboarded) openOnboarding(false);
+        else show('mainApp');
+      }, 360);
+    }, 1350);
+  }
+
+  window.addEventListener('DOMContentLoaded', init);
+})();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
