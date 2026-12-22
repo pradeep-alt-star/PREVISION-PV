@@ -1,4 +1,8 @@
 # Prevision — GitHub Auto-Build APK
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
 
 This repository automatically builds an installable Android `.apk` using **GitHub Actions** (no Android Studio needed).
 
